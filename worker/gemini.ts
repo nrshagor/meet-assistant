@@ -2,9 +2,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { FileState, GoogleGenAI } from "@google/genai";
 import { config } from "../lib/config.ts";
 import { query } from "../lib/db.ts";
+import { UserError } from "../lib/errors.ts";
 import { normalizeResult } from "../lib/result.ts";
 import type { MeetingResult } from "../lib/types.ts";
-import { UserError } from "./audio.ts";
+
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,

@@ -14,7 +14,7 @@ export const config = {
   keepHours: num("KEEP_HOURS", 24),
   maxUploadMb: num("MAX_UPLOAD_MB", 500),
   maxMinutes: num("MAX_MINUTES", 240),
-  uploadsPerIp: num("UPLOADS_PER_IP_PER_DAY", 5),
   maxQueue: num("MAX_QUEUE", 40),
+  maxQueuePerUser: num("MAX_QUEUE_PER_USER", 3),
   uploadDir: process.env.UPLOAD_DIR || "data/uploads",
 };
