@@ -1,7 +1,8 @@
 # Meet Assistant
 
 Meeting recording upload korle Gemini summary, decision ar ke kon kaj korbe tar list banay.
-Recording kaj sesh holei delete hoy. Summary 24 ghonta por auto delete hoy.
+User account khule ghonta-r package kine. Recording kaj sesh holei delete hoy. Free user-er summary 24 ghonta por
+delete hoy, paid user-er ta thake.
 
 ## VPS-e chalano
 
@@ -12,6 +13,10 @@ Docker ar Docker Compose lagbe. RAM 2 GB hole bhalo.
    - `POSTGRES_PASSWORD` ar `APP_SECRET`: duita alada `openssl rand -hex 24`
 2. `docker compose up -d --build` (prothom bar koyek minute lage)
 3. Reverse proxy diye domain set koro. App shudhu `127.0.0.1:3000`-e khola thake.
+
+4. Site-e giye nijer account kholo, tarpor nijeke admin banao:
+   `docker compose exec worker node make-admin.mjs tomar@email.com`
+5. **Admin > Settings**-e bKash/Nagad number ar support contact dao. Number na dile keu kinte parbe na.
 
 **Caddy** (HTTPS nije nije hoy):
 
@@ -27,6 +32,7 @@ meeting.example.com {
 location / {
     proxy_pass http://127.0.0.1:3000;
     proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     client_max_body_size 500m;
     proxy_request_buffering off;
@@ -38,6 +44,15 @@ Cloudflare proxy (orange cloud) use korle free plan-e 100 MB-er boro upload atke
 Cloudflare-er IP hishebe dekhay. Shei subdomain-e "DNS only" rakho.
 
 Update: `docker compose up -d --build`. Log: `docker compose logs -f worker`.
+
+## Taka ar ghonta
+
+- Package kinle ghonta jog hoy, 30 din por sesh. Nije theke renew hoy na. Je ghonta age sesh hobe seta age khoroch hoy.
+- User taka pathiye TrxID dey, tumi **Admin > Payments**-e approve korle ghonta jog hoy. Age nijer bKash/Nagad app-e TrxID ar amount milao.
+- Meeting-er asol length onujayi shomoy kata jay. Summary na hole shomoy ferot jay.
+- Package, dam, coupon, free minute shob admin panel-e bodlano jay. Purono order-e er probhab pore na.
+- Paid shomoy sesh howar 30 din por summary-te 7 din-er delete timer shuru hoy.
+- Password bhule gele: **Admin > Users > user > Make password reset link**, link-ta user-ke pathao.
 
 ## Free theke paid
 
@@ -51,11 +66,17 @@ Tai customer-er meeting free key diye chalabe na.
 
 - `app/`: page ar upload API. File shorashori disk-e jay.
 - `worker/`: ek ekta kore meeting ney, ffmpeg diye choto MP3 banay, Gemini-te pathay, tarpor recording delete kore. Ekta-i worker chalabe.
-- `lib/db.ts`: PostgreSQL table. `expires_at` null thakle summary delete hoy na; paid plan-er history eta diye hobe.
-- Meeting-er link-tai chabi: jar kache link ase she summary dekhte ar delete korte parbe. Login ekhono nai.
+- `lib/db.ts`: PostgreSQL table. `expires_at` null thakle summary delete hoy na.
+- `lib/billing.ts`: package, coupon, order ar shomoy-er hisab. `lib/auth.ts`: account ar login.
+- Meeting shudhu tar malik dekhte pare. Admin panel meeting-er content dekhay na.
 
 Limit gula `.env.example`-e ase.
 
 ## Test
 
-`npm test` ar `npm run typecheck`. Puro flow, nokol Gemini diye (key lage na): `bash test/e2e.sh`
+`npm test`, `npm run typecheck` ar `npm run test:db` (billing, Docker lage). Puro flow, nokol Gemini diye (key lage na): `bash test/e2e.sh`
+
+## Backup
+
+Account ar payment-er hisab database-e, tai protidin backup nao:
+`docker compose exec -T db pg_dump -U meeting meeting | gzip > backup-$(date +%F).sql.gz`

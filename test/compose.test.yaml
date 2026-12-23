@@ -7,7 +7,6 @@ x-env: &env
   CHUNK_MINUTES: "1"
   MAX_MINUTES: "4"
   MAX_UPLOAD_MB: "5"
-  UPLOADS_PER_IP_PER_DAY: "4"
 services:
   web: { environment: { <<: *env } }
   worker: { environment: { <<: *env } }

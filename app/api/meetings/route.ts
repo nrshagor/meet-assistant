@@ -1,12 +1,14 @@
-import { createHmac } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebStream } from "node:stream/web";
+import { getBalance } from "../../../lib/billing.ts";
 import { config } from "../../../lib/config.ts";
-import { pool, query, ready } from "../../../lib/db.ts";
+import { query, tx } from "../../../lib/db.ts";
+import { UserError } from "../../../lib/errors.ts";
+import { getUser } from "../../../lib/session.ts";
 import { LANGUAGES } from "../../../lib/types.ts";
 
 export const dynamic = "force-dynamic";
@@ -22,59 +24,39 @@ function header(req: Request, name: string, max: number) {
   }
 }
 
-function ipHash(req: Request) {
-  // The last entry is the one our own reverse proxy added; earlier ones can be faked.
-  const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
-  return createHmac("sha256", process.env.APP_SECRET || "dev").update(ip).digest("hex");
-}
-
-/** Checks the limits and reserves a slot in one transaction, so parallel uploads can't slip past. */
-async function reserve(req: Request, fileName: string, language: string, people: string) {
-  await ready();
-  const db = await pool.connect();
-  try {
-    await db.query("begin");
-    await db.query("select pg_advisory_xact_lock(727002)");
-    const ip = ipHash(req);
-    const { rows: [n] } = await db.query(
-      `select (select count(*)::int from upload_log where ip_hash = $1 and created_at > now() - interval '1 day') as mine,
-              (select count(*)::int from meetings where status in ('uploading','queued','processing')) as busy`, [ip]);
-    if (n.mine >= config.uploadsPerIp || n.busy >= config.maxQueue) {
-      await db.query("rollback");
-      return { error: n.mine >= config.uploadsPerIp
-        ? `You can upload ${config.uploadsPerIp} recordings a day. Please try again tomorrow.`
-        : "Too many meetings are waiting right now. Please try again in a few minutes." };
-    }
-    await db.query("insert into upload_log (ip_hash) values ($1)", [ip]);
-    const { rows: [m] } = await db.query(
-      "insert into meetings (file_name, language, people) values ($1, $2, $3) returning id",
-      [fileName, language, people]);
-    await db.query("commit");
-    return { id: m.id as string };
-  } catch (e) {
-    await db.query("rollback").catch(() => {});
-    throw e;
-  } finally {
-    db.release();
-  }
-}
+/** Checks the queue and reserves a slot in one transaction, so parallel uploads can't slip past. */
+const reserve = (userId: string, fileName: string, language: string, people: string) => tx(async (db) => {
+  await db.query("select pg_advisory_xact_lock(727002)");
+  const { rows: [n] } = await db.query(
+    `select count(*)::int as busy, count(*) filter (where user_id = $1)::int as mine
+     from meetings where status in ('uploading','queued','processing')`, [userId]);
+  if (n.mine >= config.maxQueuePerUser) throw new UserError(`You already have ${n.mine} meetings in progress. Wait for one to finish.`);
+  if (n.busy >= config.maxQueue) throw new UserError("Too many meetings are waiting right now. Please try again in a few minutes.");
+  const { rows: [m] } = await db.query(
+    "insert into meetings (user_id, file_name, language, people) values ($1, $2, $3, $4) returning id", [userId, fileName, language, people]);
+  return m.id as string;
+});
 
 // The file is the raw request body, streamed to disk so a 500 MB upload never sits in memory.
 export async function POST(req: Request) {
+  const user = await getUser();
+  if (!user) return fail(401, "Log in first.");
   const max = config.maxUploadMb * 1024 * 1024;
   const tooLarge = `This file is larger than ${config.maxUploadMb} MB.`;
   if (!req.body) return fail(400, "No file was received.");
   if (Number(req.headers.get("content-length")) > max) return fail(413, tooLarge);
   const language = header(req, "x-language", 20);
-  const slot = await reserve(
-    req,
-    header(req, "x-file-name", 200) || "recording",
-    Object.hasOwn(LANGUAGES, language) ? language : "auto",
-    header(req, "x-people", 500),
-  );
-  if (!slot.id) return fail(429, slot.error!);
+  if ((await getBalance(user.id)).left <= 0) return fail(402, "You have used all your time. Buy more to upload another meeting.");
+  let id: string;
+  try {
+    id = await reserve(user.id, header(req, "x-file-name", 200) || "recording",
+      Object.hasOwn(LANGUAGES, language) ? language : "auto", header(req, "x-people", 500));
+  } catch (e) {
+    if (e instanceof UserError) return fail(429, e.message);
+    throw e;
+  }
 
-  const file = path.join(config.uploadDir, slot.id);
+  const file = path.join(config.uploadDir, id);
   let size = 0;
   const limit = new Transform({
     transform(chunk, _enc, done) {
@@ -86,11 +68,11 @@ export async function POST(req: Request) {
     await mkdir(config.uploadDir, { recursive: true });
     await pipeline(Readable.fromWeb(req.body as unknown as WebStream), limit, createWriteStream(file));
     if (!size) throw new Error("empty upload");
-    await query("update meetings set status = 'queued' where id = $1", [slot.id]);
-    return Response.json({ id: slot.id }, { status: 201 });
+    await query("update meetings set status = 'queued' where id = $1", [id]);
+    return Response.json({ id }, { status: 201 });
   } catch (e) {
     await rm(file, { force: true });
-    await query("delete from meetings where id = $1", [slot.id]);
+    await query("delete from meetings where id = $1", [id]);
     if (e instanceof TooLarge) return fail(413, tooLarge);
     console.error("upload failed:", (e as Error).message);
     return fail(400, "The upload did not finish. Please try again.");

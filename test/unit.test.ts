@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { hours, usedTime } from "../lib/format.ts";
 import { formatTime, groupTasks, normalizeResult, parseTime, planChunks, tasksAsText } from "../lib/result.ts";
 
 test("time parsing and formatting", () => {
@@ -37,4 +38,9 @@ test("tasks are grouped by person with unassigned last", () => {
   const tasks = [t("", "a"), t("Rahim", "b"), t("rahim", "c"), t("সুমি", "d")];
   assert.deepEqual(groupTasks(tasks).map((g) => [g.name, g.tasks.length]), [["Rahim", 2], ["সুমি", 1], ["", 1]]);
   assert.match(tasksAsText(tasks), /Not assigned\n- a$/);
+});
+
+test("time left and used are shown so they add up", () => {
+  assert.deepEqual([3600, 7200, 5400, 0, 20].map(hours), ["1 hour", "2 hours", "1 h 30 min", "0 min", "1 min"]);
+  assert.deepEqual([usedTime(202), hours(3600 - 202)], ["4 min", "56 min"]);
 });

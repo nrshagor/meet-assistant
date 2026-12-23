@@ -1,11 +1,9 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LANGUAGES } from "../lib/types.ts";
-import { readRecent, remember, type Recent } from "./recent.ts";
 
-type Props = { maxMb: number; maxHours: number; keepHours: number; paidTier: boolean };
+type Props = { maxMb: number; maxHours: string; keepHours: number | null; paidTier: boolean };
 
 export default function UploadForm({ maxMb, maxHours, keepHours, paidTier }: Props) {
   const router = useRouter();
@@ -16,12 +14,8 @@ export default function UploadForm({ maxMb, maxHours, keepHours, paidTier }: Pro
   const [over, setOver] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [recent, setRecent] = useState<Recent[]>([]);
 
-  useEffect(() => {
-    setRecent(readRecent());
-    return () => xhr.current?.abort();
-  }, []);
+  useEffect(() => () => xhr.current?.abort(), []);
 
   function choose(f: File | undefined) {
     if (!f) return;
@@ -46,8 +40,9 @@ export default function UploadForm({ maxMb, maxHours, keepHours, paidTier }: Pro
     x.upload.onprogress = (ev) => ev.lengthComputable && setProgress(Math.round((ev.loaded / ev.total) * 100));
     x.onload = () => {
       if (x.status === 201) {
-        remember({ id: x.response.id, name: file.name, at: Date.now() });
         router.push(`/m/${x.response.id}`);
+      } else if (x.status === 401) {
+        location.href = "/login";
       } else {
         setProgress(null);
         setError(x.response?.error ?? (x.status === 413 ? "The server refused this file because it is too large." : "The upload failed. Please try again."));
@@ -70,7 +65,7 @@ export default function UploadForm({ maxMb, maxHours, keepHours, paidTier }: Pro
         >
           <input type="file" accept="audio/*,video/*" disabled={busy} onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
           <strong>{file ? file.name : "Choose a recording"}</strong>
-          <span>{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB. Click to change.` : `or drop it here. Audio or video, up to ${maxHours} hours and ${maxMb} MB.`}</span>
+          <span>{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB. Click to change.` : `or drop it here. Audio or video, up to ${maxHours} and ${maxMb} MB.`}</span>
         </label>
 
         <div className="fields">
@@ -97,17 +92,10 @@ export default function UploadForm({ maxMb, maxHours, keepHours, paidTier }: Pro
       </form>
 
       <p className="note">
-        The recording is deleted as soon as the summary is ready. The summary is deleted after {keepHours} hours.
+        The recording is deleted as soon as the summary is ready. {keepHours ? `On free time, the summary is deleted after ${keepHours} hours.` : "Your summaries stay saved while you have paid time."}
         {!paidTier && <> <strong>This is a test version:</strong> audio is processed by Google Gemini&apos;s free service, where Google may use it to improve its products and people may review it. Do not upload private or confidential meetings.</>}
         {paidTier && <> Audio is processed by Google Gemini.</>}
       </p>
-
-      {recent.length > 0 && (
-        <section>
-          <h2>Your recent meetings</h2>
-          <ul className="recent">{recent.map((r) => <li key={r.id}><Link href={`/m/${r.id}`}>{r.name}</Link></li>)}</ul>
-        </section>
-      )}
     </>
   );
 }

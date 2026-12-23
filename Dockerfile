@@ -13,6 +13,6 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 UPLOAD_DIR=/data HOSTNAME=0.0.
 RUN mkdir /data && chown node:node /data
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/dist/worker.mjs ./worker.mjs
+COPY --from=build /app/dist/ ./
 USER node
 CMD ["node", "server.js"]

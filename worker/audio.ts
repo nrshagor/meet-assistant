@@ -1,12 +1,11 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
+import { UserError } from "../lib/errors.ts";
 import { planChunks } from "../lib/result.ts";
 
 const run = promisify(execFile);
 
-/** An error whose message is safe and useful to show to the person who uploaded. */
-export class UserError extends Error {}
 
 // Uploads are untrusted. Without this list a fake "audio" playlist could make ffmpeg open other files or URLs.
 const SAFE_INPUT = [

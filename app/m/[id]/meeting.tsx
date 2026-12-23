@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { formatTime, groupTasks, resultAsText, tasksAsText } from "../../../lib/result.ts";
 import type { MeetingView } from "../../../lib/types.ts";
-import { forget } from "../../recent.ts";
 
 function List({ title, items }: { title: string; items: string[] }) {
   if (!items.length) return null;
@@ -33,7 +32,8 @@ export default function Meeting({ id }: { id: string }) {
       try {
         const res = await fetch(`/api/meetings/${id}`);
         if (stopped) return;
-        if (res.status === 404) { forget(id); return setMissing(true); }
+        if (res.status === 401) { location.href = "/login"; return; }
+        if (res.status === 404) return setMissing(true);
         if (!res.ok) throw new Error();
         const data: MeetingView = await res.json();
         if (stopped) return;
@@ -54,13 +54,13 @@ export default function Meeting({ id }: { id: string }) {
     if (!confirm("Delete this summary? This cannot be undone.")) return;
     const res = await fetch(`/api/meetings/${id}`, { method: "DELETE" }).catch(() => null);
     if (!res?.ok) return alert("Could not delete it. Please try again.");
-    forget(id);
-    router.push("/");
+    router.push("/app");
+    router.refresh();
   }
 
-  if (missing) return <><h1>This summary is gone</h1><p className="lead">It was deleted or the link is wrong.</p><Link className="button" href="/">Upload a recording</Link></>;
+  if (missing) return <><h1>This summary is gone</h1><p className="lead">It was deleted, or it belongs to another account.</p><Link className="button" href="/app">Upload a recording</Link></>;
   if (!m) return <p className="lead" role="status">{offline ? "Can't reach the server. Trying again." : "Loading"}</p>;
-  if (m.status === "failed") return <><h1>No summary this time</h1><p className="error" role="alert">{m.error}</p><Link className="button" href="/">Upload again</Link></>;
+  if (m.status === "failed") return <><h1>No summary this time</h1><p className="error" role="alert">{m.error}</p><Link className="button" href="/app">Upload again</Link></>;
 
   if (m.status !== "done" || !m.result) {
     return (
@@ -70,7 +70,7 @@ export default function Meeting({ id }: { id: string }) {
           {m.status === "processing"
             ? "A long meeting can take several minutes."
             : m.ahead ? `${m.ahead} ${m.ahead === 1 ? "meeting is" : "meetings are"} ahead of yours.` : "Yours is next."}
-          {" "}You can close this page and come back from the home page.
+          {" "}You can close this page and find it later under Meetings.
         </p>
         <div className="working" aria-hidden="true" />
         <p className="meta">{offline ? "Connection lost. Trying again." : m.file_name}</p>
