@@ -24,10 +24,12 @@ export default async function Layout({ children }: { children: React.ReactNode }
             {user ? <>
               <Link href="/app">Meetings</Link>
               <Link href="/billing">Time and billing</Link>
+              <Link href="/guide">Guide</Link>
               <Link href="/account">Account</Link>
               {user.is_admin && <Link href="/admin">Admin</Link>}
               <form action={logout}><button className="link">Log out</button></form>
             </> : <>
+              <Link href="/#how">How it works</Link>
               <Link href="/#pricing">Pricing</Link>
               <Link href="/login">Log in</Link>
               <Link href="/signup" className="button small">Try free</Link>

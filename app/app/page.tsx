@@ -36,7 +36,17 @@ export default async function Page() {
         : <p className="lead">You have used all your time. <Link href="/billing">Buy more</Link> to upload another meeting.</p>}
 
       <h2>Your meetings</h2>
-      {!rows.length && <p className="meta">Your summaries will appear here.</p>}
+      {!rows.length && (
+        <div className="card">
+          <h3>Your first summary</h3>
+          <ol>
+            <li>Choose a recording above. A 5 to 10 minute one is good for a first try.</li>
+            <li>Pick the summary language and type the names of the people who were there.</li>
+            <li>Press <b>Make summary</b>. It appears here in a few minutes.</li>
+          </ol>
+          <p><Link href="/guide">See the full guide in Bangla</Link></p>
+        </div>
+      )}
       <ul className="meetings">
         {rows.map((m) => (
           <li key={m.id}>
