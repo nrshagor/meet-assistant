@@ -15,7 +15,8 @@ Docker ar Docker Compose lagbe. RAM 2 GB hole bhalo.
 2. `docker compose up -d --build` (prothom bar koyek minute lage)
 3. Reverse proxy diye domain set koro. App shudhu `127.0.0.1:3000`-e khola thake.
 
-4. Site-e giye nijer account kholo, tarpor nijeke admin banao:
+4. `.env`-e `ADMIN_EMAIL` dewa thakle oi email diye Google login korlei admin hobe. Google login na thakle
+   site-e account khule nijeke admin banao:
    `docker compose exec worker node make-admin.mjs tomar@email.com`
 5. **Admin > Settings**-e bKash/Nagad number ar support contact dao. Number na dile keu kinte parbe na.
    Shekhanei server, marketing ar nijer beton mile **monthly costs** dao, tahole Overview-te asol lav dekhabe.
@@ -44,18 +45,13 @@ meeting.example.com {
 }
 ```
 
-**Nginx** (HTTPS-er jonno certbot alada lagbe):
+**Nginx**: `deploy/nginx.conf`-e domain ar port milao, tarpor:
 
 ```
-location / {
-    proxy_pass http://127.0.0.1:3000;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    client_max_body_size 500m;
-    proxy_request_buffering off;
-    proxy_read_timeout 600s;
-}
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/meetassistant
+sudo ln -s /etc/nginx/sites-available/meetassistant /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d meetassistant.nrshagor.com
 ```
 
 Cloudflare proxy (orange cloud) use korle free plan-e 100 MB-er boro upload atke jay, ar shob user-er IP

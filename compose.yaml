@@ -7,6 +7,7 @@ x-app: &app
   env_file: .env
   environment:
     DATABASE_URL: postgres://meeting:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/meeting
+    PORT: 3000 # inside the container; PORT in .env only changes the port on the server
     APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
   volumes: ["uploads:/data"]
   depends_on:

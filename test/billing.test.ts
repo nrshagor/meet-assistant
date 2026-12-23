@@ -144,3 +144,15 @@ test("Google login: new account, same account again, and safe linking", async ()
   await query("update users set blocked = true where id = $1", [early]);
   await assert.rejects(auth.googleUser({ sub: "g3", email: "victim@gmail.com", name: "V" }), /blocked/);
 });
+
+test("ADMIN_EMAIL becomes admin through Google only", async () => {
+  process.env.ADMIN_EMAIL = "Owner@Gmail.com";
+  const isAdmin = async (id: string) => (await query("select is_admin from users where id = $1", [id])).rows[0].is_admin;
+  const id = await auth.createUser({ name: "O", email: "owner@gmail.com", password: "password1" });
+  await auth.checkLogin("owner@gmail.com", "password1");
+  assert.equal(await isAdmin(id), false, "a password sign-up proves nothing");
+  assert.equal(await auth.googleUser({ sub: "o1", email: "owner@gmail.com", name: "O" }), id);
+  assert.equal(await isAdmin(id), true);
+  assert.equal(await isAdmin(await auth.googleUser({ sub: "o2", email: "other@gmail.com", name: "X" })), false);
+  delete process.env.ADMIN_EMAIL;
+});

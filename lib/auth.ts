@@ -89,6 +89,10 @@ export async function googleUser(g: { sub: string; email: string; name: string }
       }
     }
     if (user.blocked) throw new UserError("This account is blocked. Contact support.");
+    // Only here, never for password sign-up: Google has proved that this person owns the address.
+    if (process.env.ADMIN_EMAIL && email === normalizeEmail(process.env.ADMIN_EMAIL)) {
+      await db.query("update users set is_admin = true where id = $1", [user.id]);
+    }
     return user.id as string;
   });
 }
