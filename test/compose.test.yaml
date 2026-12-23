@@ -3,6 +3,10 @@ name: meet-assistant-test
 x-env: &env
   GEMINI_BASE_URL: http://mock:8080
   GEMINI_API_KEY: test
+  APP_URL: http://127.0.0.1:3100
+  GOOGLE_CLIENT_ID: test-client
+  GOOGLE_CLIENT_SECRET: test-secret
+  GOOGLE_TOKEN_URL: http://mock:8080/google-token
   RATE_LIMIT_WAIT_SECONDS: "2"
   CHUNK_MINUTES: "1"
   MAX_MINUTES: "4"

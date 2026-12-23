@@ -1,4 +1,5 @@
-import { getPlans, type Plan } from "../../../lib/billing.ts";
+import { getPlans, getSettings, type Plan, USD_PER_HOUR } from "../../../lib/billing.ts";
+import { taka } from "../../../lib/format.ts";
 import { requireAdmin } from "../../../lib/session.ts";
 import ActionForm from "../../action-form.tsx";
 import { savePlan } from "../actions.ts";
@@ -19,12 +20,14 @@ function Fields({ plan }: { plan?: Plan }) {
 
 export default async function Page() {
   await requireAdmin();
-  const plans = await getPlans(true);
+  const [plans, settings] = await Promise.all([getPlans(true), getSettings()]);
+  const cost = (p: Plan) => Math.ceil((p.minutes / 60) * USD_PER_HOUR * Number(settings.usd_rate));
   return (
     <>
       <h1>Packages</h1>
       <p className="meta">Changes apply to new purchases only. Time that was already bought stays the same.</p>
-      {plans.map((p) => <div className="card" key={p.id}><ActionForm action={savePlan} submit="Save" className="form fields"><Fields plan={p} /></ActionForm></div>)}
+      {plans.map((p) => <div className="card" key={p.id}><ActionForm action={savePlan} submit="Save" className="form fields"><Fields plan={p} /></ActionForm>
+        <p className="meta">If all the time is used, Gemini costs about {taka(cost(p))} and {p.price >= cost(p) ? `you keep ${taka(p.price - cost(p))}` : `you lose ${taka(cost(p) - p.price)}`} per sale, before your other costs.</p></div>)}
       <h2>New package</h2>
       <div className="card"><ActionForm action={savePlan} submit="Add package" className="form fields"><Fields /></ActionForm></div>
     </>

@@ -48,7 +48,8 @@ export async function changePassword(_: FormResult, form: FormData) {
     await auth.limit("password", user.id, 10, 15, WAIT);
     await auth.changePassword(user.id, secret(form, "current"), secret(form, "password"));
     await startSession(user.id);
-    return "Password changed. Other devices were logged out.";
+    revalidatePath("/account");
+    return "Password saved. Other devices were logged out.";
   });
 }
 

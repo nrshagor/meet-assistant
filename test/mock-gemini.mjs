@@ -19,6 +19,12 @@ http.createServer(async (req, res) => {
   const body = Buffer.concat(chunks); const url = new URL(req.url, `http://${req.headers.host}`);
   const send = (code, data, headers = {}) => { res.writeHead(code, { "content-type": "application/json", ...headers }); res.end(JSON.stringify(data)); };
   if (url.pathname === "/log") return send(200, { log, files: [...files.keys()] });
+  if (url.pathname === "/google-token") {
+    // The test's "code" is the base64url JSON of the claims Google would return.
+    const f = new URLSearchParams(body.toString());
+    if (f.get("client_secret") !== "test-secret" || !f.get("code_verifier")) return send(400, { error: "invalid_grant" });
+    return send(200, { id_token: `x.${f.get("code")}.x` });
+  }
   const entry = { m: req.method, p: url.pathname, bytes: body.length }; log.push(entry);
   if (url.pathname.startsWith("/upload/")) {
     const id = `f${++n}`; files.set(id, 0);

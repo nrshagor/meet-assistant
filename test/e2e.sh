@@ -52,6 +52,19 @@ ok "other users cannot read or delete it" "$(code -b session=bob $U/api/meetings
 ok "admin is hidden from users and visitors" "$(code -b session=bob $U/admin/payments) $(code $U/admin/payments)" "404 307"
 dc exec -T worker node make-admin.mjs eve@example.com >/dev/null
 ok "make-admin opens every admin page" "$(for p in "" /payments /users /plans /coupons /settings; do code -b session=eve $U/admin$p; done)" 200200200200200200
+# Google login: $1 = claims to change (JSON), $2 = extra query. Prints the page we land on.
+google() {
+  local jar="$T/jar" loc; rm -f "$jar"
+  loc=$(curl -s -o /dev/null -w '%{redirect_url}' -c "$jar" "$U/api/auth/google")
+  code_=$(node -e 'const u=new URL(process.argv[1]).searchParams;const c={iss:"https://accounts.google.com",aud:"test-client",exp:Date.now()/1000+600,nonce:u.get("nonce"),sub:"77",email:"gina@gmail.com",email_verified:true,name:"Gina",...JSON.parse(process.argv[2])};console.log("code="+Buffer.from(JSON.stringify(c)).toString("base64url")+"&state="+u.get("state"))' "$loc" "$1")
+  curl -s -o /dev/null -w '%{redirect_url}' -b "$jar" -c "$jar" "$U/api/auth/google/callback?$code_${2:-}"
+}
+ok "Google login works" "$(google '{}')" "$U/app"
+ok "Google login opens the account" "$(code -b "$T/jar" $U/app)" 200
+ok "unverified Google email is refused" "$(google '{"email_verified":false}')" "$U/login?google=failed"
+ok "token for another site is refused" "$(google '{"aud":"other"}')" "$U/login?google=failed"
+ok "replayed token is refused" "$(google '{"nonce":"old"}')" "$U/login?google=failed"
+ok "wrong state is refused" "$(google '{}' x)" "$U/login?google=failed"
 log=$(curl -s http://127.0.0.1:3101/log)
 has "Google copies are deleted" "$log" '"files":[]'
 has "backup model was used" "$log" '"model":"gemini-3.1-flash-lite"'

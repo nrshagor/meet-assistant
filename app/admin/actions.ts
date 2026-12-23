@@ -89,8 +89,9 @@ export async function toggleBlock(_: FormResult, form: FormData) {
 export async function resetLink(_: FormResult, form: FormData) {
   return admin(async () => {
     const h = await headers();
+    const base = process.env.APP_URL?.replace(/\/+$/, "") || `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
     const token = await createReset(uuid(form, "user"));
-    return `Send this link to the user. It works once, for 24 hours: ${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}/reset/${token}`;
+    return `Send this link to the user. It works once, for 24 hours: ${base}/reset/${token}`;
   });
 }
 
@@ -104,6 +105,8 @@ export async function updateSettings(_: FormResult, form: FormData) {
     await saveSettings({
       bkash_number: phone("bkash_number", "bKash number"), nagad_number: phone("nagad_number", "Nagad number"),
       support: field(form, "support").slice(0, 120), free_minutes: String(whole(form, "free_minutes", "Free minutes", 0, 10_000)),
+      monthly_costs: String(whole(form, "monthly_costs", "Monthly costs", 0, 100_000_000)),
+      usd_rate: String(whole(form, "usd_rate", "Dollar rate", 1, 10_000)),
     });
     return "Saved.";
   });

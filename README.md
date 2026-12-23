@@ -11,12 +11,30 @@ Docker ar Docker Compose lagbe. RAM 2 GB hole bhalo.
 1. `cp .env.example .env`, tarpor `.env`-e bosao:
    - `GEMINI_API_KEY`: https://aistudio.google.com theke
    - `POSTGRES_PASSWORD` ar `APP_SECRET`: duita alada `openssl rand -hex 24`
+   - `APP_URL`: site-er address, jemon `https://meeting.example.com`
 2. `docker compose up -d --build` (prothom bar koyek minute lage)
 3. Reverse proxy diye domain set koro. App shudhu `127.0.0.1:3000`-e khola thake.
 
 4. Site-e giye nijer account kholo, tarpor nijeke admin banao:
    `docker compose exec worker node make-admin.mjs tomar@email.com`
 5. **Admin > Settings**-e bKash/Nagad number ar support contact dao. Number na dile keu kinte parbe na.
+   Shekhanei server, marketing ar nijer beton mile **monthly costs** dao, tahole Overview-te asol lav dekhabe.
+
+## Google login
+
+1. https://console.cloud.google.com > **APIs & Services > OAuth consent screen**: External, app-er naam ar email dao, tarpor **Publish app**.
+   Publish na korle shudhu test user-ra login korte parbe.
+2. **Credentials > Create credentials > OAuth client ID > Web application**
+3. **Authorized redirect URIs**-e eta dao (nijer domain diye):
+   - `https://meeting.example.com/api/auth/google/callback`
+   - nijer PC-te test-er jonno `http://localhost:3000/api/auth/google/callback`
+4. Client ID ar secret `.env`-er `GOOGLE_CLIENT_ID` ar `GOOGLE_CLIENT_SECRET`-e bosao, tarpor `docker compose up -d`.
+
+`APP_URL` ar redirect URI-r domain ek hote hobe. Khali rakhle Google button dekhabe na, email login cholbe.
+Kono email-e age password account thakle ar pore Google diye dhukle, purono password bondho hoye jay
+(email-ta asole kar ta Google proman kore). Account page theke notun password deya jay.
+
+## Reverse proxy
 
 **Caddy** (HTTPS nije nije hoy):
 

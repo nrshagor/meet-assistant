@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "../../lib/session.ts";
 import ActionForm from "../action-form.tsx";
 import { signup } from "../actions.ts";
+import GoogleButton from "../google-button.tsx";
 
 export const metadata = { title: "Create an account" };
 
@@ -11,6 +12,7 @@ export default async function Page() {
   return (
     <div className="narrow">
       <h1>Create your account</h1>
+      <GoogleButton />
       <ActionForm action={signup} submit="Create account">
         <label>Name<input name="name" autoComplete="name" required maxLength={80} /></label>
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>
