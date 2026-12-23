@@ -18,7 +18,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   const { id } = await params;
   if (!UUID.test(id)) return gone();
   const { rows } = await query<MeetingView>(
-    `select id, status, file_name, duration_seconds, result, error, created_at, expires_at,
+    `select id, status, file_name, duration_seconds, result, error, created_at, expires_at, transcript, transcript_state,
        (select count(*)::int from meetings o where m.status = 'queued'
           and o.status in ('queued','processing') and o.created_at < m.created_at) as ahead
      from meetings m where id = $1 and user_id = $2 and (expires_at is null or expires_at > now())`, [id, user.id]);

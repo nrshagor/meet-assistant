@@ -25,7 +25,7 @@ function header(req: Request, name: string, max: number) {
 }
 
 /** Checks the queue and reserves a slot in one transaction, so parallel uploads can't slip past. */
-const reserve = (userId: string, fileName: string, language: string, people: string) => tx(async (db) => {
+const reserve = (userId: string, fileName: string, language: string, people: string, transcript: boolean) => tx(async (db) => {
   await db.query("select pg_advisory_xact_lock(727002)");
   const { rows: [n] } = await db.query(
     `select count(*)::int as busy, count(*) filter (where user_id = $1)::int as mine
@@ -33,7 +33,8 @@ const reserve = (userId: string, fileName: string, language: string, people: str
   if (n.mine >= config.maxQueuePerUser) throw new UserError(`You already have ${n.mine} meetings in progress. Wait for one to finish.`);
   if (n.busy >= config.maxQueue) throw new UserError("Too many meetings are waiting right now. Please try again in a few minutes.");
   const { rows: [m] } = await db.query(
-    "insert into meetings (user_id, file_name, language, people) values ($1, $2, $3, $4) returning id", [userId, fileName, language, people]);
+    "insert into meetings (user_id, file_name, language, people, transcript_state) values ($1, $2, $3, $4, $5) returning id",
+    [userId, fileName, language, people, transcript ? "wanted" : "none"]);
   return m.id as string;
 });
 
@@ -46,11 +47,11 @@ export async function POST(req: Request) {
   if (!req.body) return fail(400, "No file was received.");
   if (Number(req.headers.get("content-length")) > max) return fail(413, tooLarge);
   const language = header(req, "x-language", 20);
-  if ((await getBalance(user.id)).left <= 0) return fail(402, "You have used all your time. Buy more to upload another meeting.");
+  if ((await getBalance(user.id)).left <= 0) return fail(402, "You have no recording time left. Buy a package to upload a meeting.");
   let id: string;
   try {
     id = await reserve(user.id, header(req, "x-file-name", 200) || "recording",
-      Object.hasOwn(LANGUAGES, language) ? language : "auto", header(req, "x-people", 500));
+      Object.hasOwn(LANGUAGES, language) ? language : "auto", header(req, "x-people", 500), header(req, "x-transcript", 1) === "1");
   } catch (e) {
     if (e instanceof UserError) return fail(429, e.message);
     throw e;

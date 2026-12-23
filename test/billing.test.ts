@@ -53,6 +53,13 @@ test("free time is given once per 30 days, even in parallel", async () => {
   assert.deepEqual([bal.credits.length, bal.left], [1, 3600]);
 });
 
+test("no free time when it is turned off", async () => {
+  await b.saveSettings({ ...await b.getSettings(), free_minutes: "0" });
+  const bal = await b.getBalance(await user());
+  await b.saveSettings({ ...await b.getSettings(), free_minutes: "60" });
+  assert.deepEqual([bal.credits.length, bal.left], [0, 0]);
+});
+
 test("charging uses the earliest-expiring time, never twice, and refunds exactly", async () => {
   const u = await user();
   await b.getBalance(u);

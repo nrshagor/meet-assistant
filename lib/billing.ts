@@ -21,7 +21,7 @@ export const PAID = "source in ('order','admin')";
 
 /* ---- settings ---- */
 
-const DEFAULTS = { bkash_number: "", nagad_number: "", support: "", free_minutes: "30", monthly_costs: "0", usd_rate: "122" };
+const DEFAULTS = { bkash_number: "", nagad_number: "", support: "", free_minutes: "0", monthly_costs: "0", usd_rate: "122" };
 export type Settings = typeof DEFAULTS;
 
 export async function getSettings(): Promise<Settings> {
@@ -35,8 +35,8 @@ export async function saveSettings(values: Settings) {
   }
 }
 
-/** Gemini 3.5 Flash Lite at list price: 115K audio tokens plus the written notes for one hour of recording. */
-export const USD_PER_HOUR = 0.05;
+/** Gemini 3.5 Flash Lite at list price, for one hour of recording with its transcript. */
+export const USD_PER_HOUR = 0.17; // measured on a 20-minute Bangla meeting: transcript $0.13, notes $0.04
 
 /* ---- time balance ---- */
 

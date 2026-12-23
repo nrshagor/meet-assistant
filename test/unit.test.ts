@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hours, usedTime } from "../lib/format.ts";
-import { formatTime, groupTasks, normalizeResult, parseTime, planChunks, tasksAsText } from "../lib/result.ts";
+import { formatTime, groupTasks, lineAt, nameSpeakers, normalizeResult, parseTime, parseTranscript, planChunks, tasksAsText } from "../lib/result.ts";
 
 test("time parsing and formatting", () => {
   assert.equal(parseTime("02:05"), 125);
@@ -43,4 +43,24 @@ test("tasks are grouped by person with unassigned last", () => {
 test("time left and used are shown so they add up", () => {
   assert.deepEqual([3600, 7200, 5400, 0, 20].map(hours), ["1 hour", "2 hours", "1 h 30 min", "0 min", "1 min"]);
   assert.deepEqual([usedTime(202), hours(3600 - 202)], ["4 min", "56 min"]);
+});
+
+test("transcript lines are read, shifted and protected from loops", () => {
+  const raw = "```\n00:05 | Rahim | আমি কাজটা করব।\n[01:10] | Speaker 2 | Okay,\nsounds good.\n00:40 | Rahim | a | b\n" +
+    "01:20 | X | হ্যাঁ\n".repeat(20) + "99:00 | X | end\n```";
+  const lines = parseTranscript(raw, 900, 900);
+  assert.deepEqual(lines[0], { at: "15:05", speaker: "Rahim", text: "আমি কাজটা করব।" });
+  assert.equal(lines[1].text, "Okay, sounds good.");
+  assert.deepEqual([lines[2].at, lines[2].text], ["16:10", "a | b"], "time never goes back");
+  assert.equal(lines.filter((l) => l.text === "হ্যাঁ").length, 3);
+  assert.equal(lines.at(-1)!.at, "30:00", "time never passes the end of the part");
+  assert.equal(lineAt(lines, "16:15"), 2);
+  assert.equal(lineAt(lines, "00:01"), 0);
+  assert.deepEqual(parseTranscript(""), []);
+});
+
+test("speakers get a name only when it is clear", () => {
+  const lines = ["1-1", "1-2", "1-3", "2-1", "2-2"].map((speaker) => ({ at: "00:01", speaker, text: "x" }));
+  const names = new Map([["1-1", "Rahim"], ["1-2", "Sumi"], ["1-3", "Sumi"], ["2-1", "Sumi"], ["2-2", ""]]);
+  assert.deepEqual(nameSpeakers(lines, names).map((l) => l.speaker), ["Rahim", "Speaker 1", "Speaker 2", "Sumi", "Speaker 3"]);
 });

@@ -11,6 +11,7 @@ export default function UploadForm({ maxMb, maxHours, keepHours, paidTier }: Pro
   const [file, setFile] = useState<File | null>(null);
   const [language, setLanguage] = useState("auto");
   const [people, setPeople] = useState("");
+  const [transcript, setTranscript] = useState(true);
   const [over, setOver] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -36,6 +37,7 @@ export default function UploadForm({ maxMb, maxHours, keepHours, paidTier }: Pro
     x.setRequestHeader("x-file-name", encodeURIComponent(file.name));
     x.setRequestHeader("x-language", language);
     x.setRequestHeader("x-people", encodeURIComponent(people));
+    x.setRequestHeader("x-transcript", transcript ? "1" : "0");
     x.responseType = "json";
     x.upload.onprogress = (ev) => ev.lengthComputable && setProgress(Math.round((ev.loaded / ev.total) * 100));
     x.onload = () => {
@@ -81,6 +83,11 @@ export default function UploadForm({ maxMb, maxHours, keepHours, paidTier }: Pro
           </label>
         </div>
 
+        <label className="check">
+          <input type="checkbox" checked={transcript} disabled={busy} onChange={(e) => setTranscript(e.target.checked)} />
+          Also write the full transcript <small>Comes a few minutes after the summary. Uses no extra time.</small>
+        </label>
+
         {error && <p className="error" role="alert">{error}</p>}
         {busy ? (
           <div className="progress">
@@ -92,7 +99,7 @@ export default function UploadForm({ maxMb, maxHours, keepHours, paidTier }: Pro
       </form>
 
       <p className="note">
-        The recording is deleted as soon as the summary is ready. {keepHours ? `On free time, the summary is deleted after ${keepHours} hours.` : "Your summaries stay saved while you have paid time."}
+        The recording is deleted as soon as the summary and transcript are ready. {keepHours ? `On free time, the summary is deleted after ${keepHours} hours.` : "Your summaries stay saved while you have paid time."}
         {!paidTier && <> <strong>This is a test version:</strong> audio is processed by Google Gemini&apos;s free service, where Google may use it to improve its products and people may review it. Do not upload private or confidential meetings.</>}
         {paidTier && <> Audio is processed by Google Gemini.</>}
       </p>

@@ -120,6 +120,12 @@ create table if not exists meetings (
   expires_at timestamptz
 );
 alter table meetings add column if not exists user_id uuid references users on delete cascade;
+-- The transcript is written after the summary, so its progress is tracked apart from status.
+alter table meetings add column if not exists transcript jsonb;
+alter table meetings add column if not exists transcript_state text not null default 'none'
+  check (transcript_state in ('none','wanted','queued','working','done','failed'));
+alter table meetings add column if not exists transcript_attempts int not null default 0;
+create index if not exists meetings_transcript on meetings (transcript_state, created_at) where transcript_state in ('queued','working');
 create index if not exists meetings_status on meetings (status, created_at);
 create index if not exists meetings_expires on meetings (expires_at);
 create index if not exists meetings_user on meetings (user_id, created_at);
