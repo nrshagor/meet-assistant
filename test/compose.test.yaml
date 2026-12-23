@@ -1,0 +1,19 @@
+# Used on top of ../compose.yaml. Nothing here talks to Google.
+name: meet-assistant-test
+x-env: &env
+  GEMINI_BASE_URL: http://mock:8080
+  GEMINI_API_KEY: test
+  RATE_LIMIT_WAIT_SECONDS: "2"
+  CHUNK_MINUTES: "1"
+  MAX_MINUTES: "4"
+  MAX_UPLOAD_MB: "5"
+  UPLOADS_PER_IP_PER_DAY: "4"
+services:
+  web: { environment: { <<: *env } }
+  worker: { environment: { <<: *env } }
+  mock:
+    image: node:24-alpine
+    init: true
+    command: node /mock.mjs
+    volumes: ["./test/mock-gemini.mjs:/mock.mjs:ro"]
+    ports: ["127.0.0.1:3101:8080"]

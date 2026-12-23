@@ -1,0 +1,30 @@
+{
+  "name": "meet-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "worker": "node worker/index.ts",
+    "build:worker": "esbuild worker/index.ts --bundle --platform=node --target=node24 --format=esm --external:pg-native --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\" --outfile=dist/worker.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/unit.test.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}
