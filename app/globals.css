@@ -78,10 +78,15 @@ progress { flex: 1 1 12rem; height: .75rem; accent-color: var(--mark); }
 .notice p { margin: 0; }
 .form label { display: block; font-weight: 600; margin-bottom: 1rem; }
 .form small { display: block; font-weight: 400; color: var(--soft); }
+.form + p { margin-top: 1.25rem; }
 .form.fields label { margin: 0; }
 .form.fields > button, .form.fields > p { grid-column: 1 / -1; justify-self: start; margin: 0; }
 .form label.check { align-self: end; line-height: 3rem; }
 .check input, .choices input { width: 1.15rem; height: 1.15rem; vertical-align: -.15rem; margin: 0 .4rem 0 0; accent-color: var(--mark); }
+.google { display: flex; align-items: center; justify-content: center; gap: .75rem; background: var(--card); color: var(--ink); border-color: var(--soft); }
+.google:hover { background: #e6eeea; }
+.or { display: flex; align-items: center; gap: 1rem; margin: 1.25rem 0; color: var(--soft); }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; }
 legend { font-size: 1.2rem; font-weight: 700; margin-bottom: .5rem; padding: 0; }
 .choices { display: flex; gap: 1.5rem; }

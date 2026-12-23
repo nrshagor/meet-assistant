@@ -59,13 +59,38 @@ export async function createUser(input: { name: string; email: string; password:
 let dummy: Promise<string> | undefined;
 
 export async function checkLogin(email: string, password: string): Promise<string> {
-  const { rows: [user] } = await query<{ id: string; password_hash: string; blocked: boolean }>(
+  const { rows: [user] } = await query<{ id: string; password_hash: string | null; blocked: boolean }>(
     "select id, password_hash, blocked from users where email = $1", [normalizeEmail(email)]);
   // Do the same work for an unknown email, so response time does not reveal who has an account.
   const ok = await verifyPassword(password.slice(0, 200), user?.password_hash ?? await (dummy ??= hashPassword("x")));
-  if (!user || !ok) throw new UserError("The email or password is wrong.");
+  if (!user?.password_hash || !ok) throw new UserError("The email or password is wrong.");
   if (user.blocked) throw new UserError("This account is blocked. Contact support.");
   return user.id;
+}
+
+/** Finds or creates the account for a Google identity whose email Google has verified. */
+export async function googleUser(g: { sub: string; email: string; name: string }): Promise<string> {
+  const email = normalizeEmail(g.email);
+  return tx(async (db) => {
+    await db.query("select pg_advisory_xact_lock(hashtext($1))", [`google:${email}`]);
+    let { rows: [user] } = await db.query("select id, blocked from users where google_id = $1", [g.sub]);
+    if (!user) {
+      ({ rows: [user] } = await db.query("select id, blocked, google_id from users where email = $1 for update", [email]));
+      if (user?.google_id) throw new UserError("This email is connected to a different Google account. Contact support.");
+      if (user) {
+        // We never checked who opened this account with that email. Google just proved who owns it,
+        // so drop the old password and logins: a stranger may have set them up in advance.
+        await db.query("update users set google_id = $2, password_hash = null where id = $1", [user.id, g.sub]);
+        await db.query("delete from sessions where user_id = $1", [user.id]);
+        await db.query("delete from password_resets where user_id = $1", [user.id]);
+      } else {
+        ({ rows: [user] } = await db.query("insert into users (name, email, google_id) values ($1, $2, $3) returning id, false as blocked",
+          [g.name.trim().slice(0, 80) || email.split("@")[0], email, g.sub]));
+      }
+    }
+    if (user.blocked) throw new UserError("This account is blocked. Contact support.");
+    return user.id as string;
+  });
 }
 
 export async function createSession(userId: string): Promise<string> {
@@ -97,8 +122,9 @@ export async function setPassword(userId: string, password: string) {
 }
 
 export async function changePassword(userId: string, current: string, next: string) {
-  const { rows: [user] } = await query<{ password_hash: string }>("select password_hash from users where id = $1", [userId]);
-  if (!user || !await verifyPassword(current.slice(0, 200), user.password_hash)) throw new UserError("The current password is wrong.");
+  const { rows: [user] } = await query<{ password_hash: string | null }>("select password_hash from users where id = $1", [userId]);
+  // Someone who signed up with Google has no password yet and is setting the first one.
+  if (!user || (user.password_hash && !await verifyPassword(current.slice(0, 200), user.password_hash))) throw new UserError("The current password is wrong.");
   await setPassword(userId, next);
 }
 

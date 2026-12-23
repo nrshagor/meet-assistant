@@ -1,11 +1,12 @@
 // Needs an empty throwaway database: npm run test:db starts one in Docker.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import test, { after } from "node:test";
+import test, { after, before } from "node:test";
 import * as auth from "../lib/auth.ts";
 import * as b from "../lib/billing.ts";
 import { pool, query } from "../lib/db.ts";
 
+before(async () => b.saveSettings({ ...await b.getSettings(), free_minutes: "60" }));
 after(() => pool.end());
 let n = 0;
 const user = () => auth.createUser({ name: "T", email: `t${++n}@example.com`, password: "password1" });
@@ -73,17 +74,17 @@ test("an order gives time once, after approval only", async () => {
   await b.getBalance(u);
   const { rows: [m] } = await query<{ id: string }>(
     "insert into meetings (user_id, status, file_name, language, expires_at) values ($1,'done','a','auto', now() + interval '1 hour') returning id", [u]);
-  assert.equal((await b.createOrder(u, pay(199, "abc 123 xyz"))).status, "pending");
+  assert.equal((await b.createOrder(u, pay(299, "abc 123 xyz"))).status, "pending");
   assert.equal((await b.getBalance(u)).left, 3600);
-  await assert.rejects(b.createOrder(u, pay(199)), /waiting for approval/);
+  await assert.rejects(b.createOrder(u, pay(299)), /waiting for approval/);
   const other = await user();
-  await assert.rejects(b.createOrder(other, pay(199, "ABC123XYZ")), /already used/);
+  await assert.rejects(b.createOrder(other, pay(299, "ABC123XYZ")), /already used/);
   const o = await orderOf(u);
   const r = await Promise.allSettled([b.approveOrder(o.id, admin), b.approveOrder(o.id, admin)]);
   assert.equal(r.filter((x) => x.status === "fulfilled").length, 1);
   await assert.rejects(b.rejectOrder(o.id, admin, ""), /already handled/);
   const bal = await b.getBalance(u);
-  assert.deepEqual([bal.left, bal.paid], [3600 + 600 * 60, true]);
+  assert.deepEqual([bal.left, bal.paid], [3600 + 300 * 60, true]);
   assert.equal((await query("select expires_at from meetings where id = $1", [m.id])).rows[0].expires_at, null, "paid users keep summaries");
   await b.expireUnpaidMeetings();
   assert.equal((await query("select expires_at from meetings where id = $1", [m.id])).rows[0].expires_at, null);
@@ -94,9 +95,9 @@ test("an order gives time once, after approval only", async () => {
 
 test("a rejected transaction ID can be sent again", async () => {
   const u = await user(), admin = await user();
-  await b.createOrder(u, pay(199, "REJECT001"));
+  await b.createOrder(u, pay(299, "REJECT001"));
   await b.rejectOrder((await orderOf(u)).id, admin, "Not received");
-  assert.equal((await b.createOrder(u, pay(199, "REJECT001"))).status, "pending");
+  assert.equal((await b.createOrder(u, pay(299, "REJECT001"))).status, "pending");
   await b.cancelOrder((await orderOf(u)).id, admin);
   assert.equal((await orderOf(u)).status, "pending", "other people cannot cancel it");
 });
@@ -104,9 +105,9 @@ test("a rejected transaction ID can be sent again", async () => {
 test("payment details and price are checked", async () => {
   const u = await user();
   await assert.rejects(b.createOrder(u, pay(1)), /price has changed/);
-  await assert.rejects(b.createOrder(u, pay(199, "x")), /TrxID/);
-  await assert.rejects(b.createOrder(u, { ...pay(199), sender: "123" }), /11-digit/);
-  await assert.rejects(b.createOrder(u, { ...pay(199), method: "constructor" }), /how you paid/);
+  await assert.rejects(b.createOrder(u, pay(299, "x")), /TrxID/);
+  await assert.rejects(b.createOrder(u, { ...pay(299), sender: "123" }), /11-digit/);
+  await assert.rejects(b.createOrder(u, { ...pay(299), method: "constructor" }), /how you paid/);
 });
 
 test("coupons: discount, limits, expiry, free order", async () => {
@@ -114,12 +115,32 @@ test("coupons: discount, limits, expiry, free order", async () => {
   await coupon("BIG", "taka", 5000);
   await coupon("OLD", "percent", 10, null, "2020-01-01");
   const u = await user();
-  assert.deepEqual((await b.quote(u, 1, " half ")).total, 100);
+  assert.deepEqual((await b.quote(u, 1, " half ")).total, 150);
   for (const bad of ["OLD", "NOPE"]) await assert.rejects(b.quote(u, 1, bad), /not valid/);
   const buyers = await Promise.all([user(), user(), user(), user()]);
-  const r = await Promise.allSettled(buyers.map((x) => b.createOrder(x, pay(100, undefined, "HALF"))));
+  const r = await Promise.allSettled(buyers.map((x) => b.createOrder(x, pay(150, undefined, "HALF"))));
   assert.equal(r.filter((x) => x.status === "fulfilled").length, 2, "parallel buyers cannot pass the limit");
   assert.equal((await b.createOrder(u, { ...pay(0, "", "BIG"), sender: "" })).status, "approved");
   assert.equal((await b.getBalance(u)).paid, true);
   await assert.rejects(b.quote(u, 1, "BIG"), /already used/);
+});
+
+test("Google login: new account, same account again, and safe linking", async () => {
+  const g = { sub: "g1", email: "Sumi@Gmail.com", name: "Sumi" };
+  const ids = await Promise.all([auth.googleUser(g), auth.googleUser(g)]);
+  assert.equal(ids[0], ids[1]);
+  assert.equal(await auth.googleUser({ ...g, email: "renamed@gmail.com" }), ids[0], "matched by Google ID, not email");
+  await assert.rejects(auth.checkLogin("sumi@gmail.com", "x"), /wrong/, "no password means no password login");
+  await assert.rejects(auth.googleUser({ ...g, sub: "g2" }), /different Google account/);
+  await auth.changePassword(ids[0], "", "first password");
+  assert.equal(await auth.checkLogin("sumi@gmail.com", "first password"), ids[0]);
+  await assert.rejects(auth.changePassword(ids[0], "", "second password"), /current password/);
+
+  const early = await auth.createUser({ name: "Stranger", email: "victim@gmail.com", password: "strangers-pass" });
+  const token = await auth.createSession(early);
+  assert.equal(await auth.googleUser({ sub: "g3", email: "victim@gmail.com", name: "V" }), early);
+  assert.equal(await auth.userByToken(token), null, "old sessions end");
+  await assert.rejects(auth.checkLogin("victim@gmail.com", "strangers-pass"), /wrong/, "old password ends");
+  await query("update users set blocked = true where id = $1", [early]);
+  await assert.rejects(auth.googleUser({ sub: "g3", email: "victim@gmail.com", name: "V" }), /blocked/);
 });

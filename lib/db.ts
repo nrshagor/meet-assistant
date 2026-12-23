@@ -17,6 +17,9 @@ create table if not exists users (
   blocked boolean not null default false,
   created_at timestamptz not null default now()
 );
+-- Google sign-in: such an account may have no password.
+alter table users alter column password_hash drop not null;
+alter table users add column if not exists google_id text unique;
 create table if not exists sessions (
   token_hash text primary key,
   user_id uuid not null references users on delete cascade,
@@ -46,9 +49,9 @@ create table if not exists plans (
 );
 insert into plans (name, description, price, minutes, days)
   select * from (values
-    ('Starter', 'A few meetings a week', 199, 600, 30),
-    ('Pro', 'Meetings every working day', 499, 1800, 30),
-    ('Team', 'Several people or departments', 1499, 6000, 30)
+    ('Starter', 'One meeting a week', 299, 300, 30),
+    ('Pro', 'Three or four meetings a week', 799, 900, 30),
+    ('Business', 'Meetings every working day', 1999, 2700, 30)
   ) as seed where not exists (select 1 from plans);
 
 create table if not exists coupons (
