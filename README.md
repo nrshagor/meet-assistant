@@ -79,7 +79,9 @@ Tai customer-er meeting free key diye chalabe na.
 ## Kivabe kaj kore
 
 - `app/`: page ar upload API. File shorashori disk-e jay.
-- `worker/`: ek ekta kore meeting ney, ffmpeg diye choto MP3 banay, Gemini-te pathay, tarpor recording delete kore. Ekta-i worker chalabe.
+- `worker/`: ek ekta kore meeting ney, ffmpeg diye choto MP3 banay, Gemini-te pathay, tarpor recording delete kore.
+  User transcript chaile summary-r por alada vabe seta banay, tarpor recording delete kore. Transcript shoho Gemini
+  khoroch ghontay prai $0.17 (`USD_PER_HOUR`, `lib/billing.ts`). Ekta-i worker chalabe.
 - `lib/db.ts`: PostgreSQL table. `expires_at` null thakle summary delete hoy na.
 - `lib/billing.ts`: package, coupon, order ar shomoy-er hisab. `lib/auth.ts`: account ar login.
 - Meeting shudhu tar malik dekhte pare. Admin panel meeting-er content dekhay na.

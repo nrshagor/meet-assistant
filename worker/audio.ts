@@ -37,14 +37,20 @@ export async function prepareAudio(input: string, dir: string, maxMinutes: numbe
     throw new UserError(`This recording is longer than ${maxMinutes} minutes. Please split it and upload the parts.`);
   }
 
+  return { duration, mp3, chunks: await split(mp3, duration, dir, chunkMinutes) };
+}
+
+export type Chunk = { file: string; start: number; length: number };
+
+async function split(mp3: string, duration: number, dir: string, chunkMinutes: number): Promise<Chunk[]> {
   const starts = planChunks(duration, chunkMinutes * 60);
-  if (starts.length === 1) return { duration, chunks: [{ file: mp3, start: 0, length: duration }] };
-  const chunks = [];
+  if (starts.length === 1) return [{ file: mp3, start: 0, length: duration }];
+  const chunks: Chunk[] = [];
   for (const [i, start] of starts.entries()) {
     const file = path.join(dir, `part${i}.mp3`);
     const length = (starts[i + 1] ?? duration) - start;
     await run("ffmpeg", ["-v", "error", "-nostdin", "-ss", String(start), "-i", mp3, "-t", String(length), "-c", "copy", file]);
     chunks.push({ file, start, length });
   }
-  return { duration, chunks };
+  return chunks;
 }

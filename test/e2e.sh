@@ -81,6 +81,17 @@ sql "update meetings set expires_at = now() - interval '1 second' where id = '$a
 ok "expired summary is hidden at once" "$(code -b session=ann $U/api/meetings/$a)" 404
 u=$(used bob); ok "a crash does not charge twice ($u s)" "$([ "$u" -ge 50 ] && [ "$u" -le 52 ] && echo yes)" yes
 ok "delete button works" "$(code -b session=bob -X DELETE $U/api/meetings/$g)$(code -b session=bob $U/api/meetings/$g)" 204404
+upt() { curl -s -X POST "$U/api/meetings" -b session=cat -H "x-people: $1" -H "x-file-name: a.mp3" -H "x-transcript: 1" --data-binary "@$T/short.mp3" | id; }
+state() { for _ in $(seq 40); do s=$(sql "select transcript_state from meetings where id='$1'"); case "$s" in $2) break;; esac; sleep 1; done; echo "$s"; }
+t=$(upt ""); n=$(upt NOTEXT); s1=$(upt SLOW)
+ok "transcript is written" "$(state "$t" done)" done
+r=$(curl -s -b session=cat "$U/api/meetings/$t"); has "transcript has names and times" "$r" '{"at":"00:05","text":"আচ্ছা, আমি করব।","speaker":"রহিম"}'
+has "unclear voice gets a number" "$r" '"speaker":"Speaker 1"'
+ok "failed transcript keeps the summary" "$(state "$n" failed) $(sql "select status from meetings where id='$n'")" "failed done"
+state "$s1" working >/dev/null; sleep 2; dc kill worker >/dev/null 2>&1; dc up -d worker >/dev/null 2>&1
+ok "a crash during a transcript recovers" "$(state "$s1" done)" done
+ok "transcript costs no extra time" "$(sql "select sum(s) between 150 and 156 from (select sum(seconds) s from usage where meeting_id in ('$t','$n','$s1')) x")" t
+sleep 1; ok "no recording is left after transcripts" "$(MSYS_NO_PATHCONV=1 dc exec -T worker sh -c 'ls /data | wc -l' | tr -d '\r')" 0
 dc restart worker >/dev/null 2>&1; sleep 4
 ok "expired summary is erased, kept one stays" "$(sql "select count(*) filter (where id='$a'), count(*) filter (where id='$e') from meetings")" "0|1"
 rm -rf "$T"

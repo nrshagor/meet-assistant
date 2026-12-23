@@ -9,7 +9,12 @@ export type MeetingResult = {
   open_questions: string[];
 };
 
+/** One turn of speech: when it starts, who speaks (a guess) and the words. */
+export type Line = { at: string; speaker: string; text: string };
+
 export type MeetingView = {
+  transcript: Line[] | null;
+  transcript_state: "none" | "wanted" | "queued" | "working" | "done" | "failed";
   id: string;
   status: "uploading" | "queued" | "processing" | "done" | "failed";
   file_name: string;

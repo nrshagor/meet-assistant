@@ -56,9 +56,9 @@ export default async function Home() {
         <dl className="gets">
           <div><dt>Tasks for each person</dt><dd>Who has to do it, what it is, and the deadline if one was said.</dd></div>
           <div><dt>The minute it was said</dt><dd>Each task shows its time in the recording, so you can check it.</dd></div>
+          <div><dt>The full transcript</dt><dd>What everyone said, with the time. Press the time of a task to read that moment.</dd></div>
           <div><dt>Tasks nobody took</dt><dd>Listed as &quot;Not assigned&quot;, so they are not forgotten.</dd></div>
-          <div><dt>Decisions</dt><dd>What the group clearly agreed on, apart from the talk around it.</dd></div>
-          <div><dt>Key points and open questions</dt><dd>Numbers, problems, and what still needs an answer.</dd></div>
+          <div><dt>Decisions, key points, open questions</dt><dd>What was agreed, the numbers and problems, and what still needs an answer.</dd></div>
           <div><dt>Bangla and English together</dt><dd>Meetings that mix both languages are fine.</dd></div>
         </dl>
       </section>
@@ -73,7 +73,7 @@ export default async function Home() {
         <h2>Common questions</h2>
         <div className="faq">
           <details><summary>How is my time counted?</summary><p>By the length of the recording. A 40-minute meeting uses 40 minutes. If we cannot make a summary, you get the time back.</p></details>
-          <details><summary>Is my recording kept?</summary><p>No. We delete it as soon as the summary is ready. Only you can open your summary.{!config.paidTier && " During this test period, Google may use the audio to improve its products and people may review it, so do not upload confidential meetings."}</p></details>
+          <details><summary>Is my recording kept?</summary><p>No. We delete it as soon as the summary and transcript are ready. Only you can open your summary.{!config.paidTier && " During this test period, Google may use the audio to improve its products and people may review it, so do not upload confidential meetings."}</p></details>
           <details><summary>Does it join my Zoom or Google Meet call?</summary><p>No. Nothing joins your call. You record the meeting yourself and upload the file afterwards.</p></details>
           <details><summary>How do I pay?</summary><p>Send the money with bKash or Nagad and enter the transaction ID. Your hours are added when we have checked the payment. No card is needed and nothing renews by itself.</p></details>
           <details><summary>Can it make mistakes?</summary><p>Yes. It can mishear a name or miss a task, mostly when the sound is poor or people talk over each other. Check important tasks before you share them.</p></details>

@@ -35,8 +35,8 @@ export async function saveSettings(values: Settings) {
   }
 }
 
-/** Gemini 3.5 Flash Lite at list price: 115K audio tokens plus the written notes for one hour of recording. */
-export const USD_PER_HOUR = 0.05;
+/** Gemini 3.5 Flash Lite at list price, for one hour of recording with its transcript. */
+export const USD_PER_HOUR = 0.17; // measured on a 20-minute Bangla meeting: transcript $0.13, notes $0.04
 
 /* ---- time balance ---- */
 

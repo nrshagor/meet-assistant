@@ -10,6 +10,8 @@ export const config = {
   dailyLimit: num("GEMINI_DAILY_LIMIT", 480),
   // 90 min is about 173K tokens, below the free limit of 250K tokens per minute.
   chunkMinutes: num("CHUNK_MINUTES", 90),
+  // Transcripts use short parts: long ones lose their place and the answer gets cut off.
+  transcriptMinutes: num("TRANSCRIPT_CHUNK_MINUTES", 15),
   rateLimitWaitSeconds: num("RATE_LIMIT_WAIT_SECONDS", 65),
   keepHours: num("KEEP_HOURS", 24),
   maxUploadMb: num("MAX_UPLOAD_MB", 500),

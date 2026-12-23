@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { formatTime, groupTasks, resultAsText, tasksAsText } from "../../../lib/result.ts";
+import { useEffect, useRef, useState } from "react";
+import { formatTime, groupTasks, lineAt, resultAsText, tasksAsText, transcriptAsText } from "../../../lib/result.ts";
 import type { MeetingView } from "../../../lib/types.ts";
 
 function List({ title, items }: { title: string; items: string[] }) {
@@ -24,6 +24,8 @@ export default function Meeting({ id }: { id: string }) {
   const [m, setM] = useState<MeetingView | null>(null);
   const [missing, setMissing] = useState(false);
   const [offline, setOffline] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
+  const [found, setFound] = useState(-1);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -39,7 +41,7 @@ export default function Meeting({ id }: { id: string }) {
         if (stopped) return;
         setM(data);
         setOffline(false);
-        if (data.status === "done" || data.status === "failed") return;
+        if (data.status === "failed" || (data.status === "done" && !["queued", "working"].includes(data.transcript_state))) return;
       } catch {
         if (stopped) return;
         setOffline(true);
@@ -80,6 +82,15 @@ export default function Meeting({ id }: { id: string }) {
   }
 
   const r = m.result;
+  const lines = m.transcript ?? [];
+
+  function showLine(at: string) {
+    const i = lineAt(lines, at);
+    details.current!.open = true;
+    setFound(i);
+    document.getElementById(`line-${i}`)?.scrollIntoView({ block: "center" });
+  }
+
   return (
     <article>
       <h1>{r.title}</h1>
@@ -109,7 +120,9 @@ export default function Meeting({ id }: { id: string }) {
                   {(t.deadline || t.at) && (
                     <small>
                       {t.deadline && <b>{t.deadline}</b>}
-                      {t.at && <span title="Time in the recording">at {t.at}</span>}
+                      {t.at && (lines.length
+                        ? <button type="button" className="link" title="Show this moment in the transcript" onClick={() => showLine(t.at)}>at {t.at}</button>
+                        : <span title="Time in the recording">at {t.at}</span>)}
                     </small>
                   )}
                 </li>
@@ -121,6 +134,25 @@ export default function Meeting({ id }: { id: string }) {
       <List title="Decisions" items={r.decisions} />
       <List title="Key points" items={r.key_points} />
       <List title="Open questions" items={r.open_questions} />
+      {m.transcript_state !== "none" && (
+        <section className={lines.length ? "" : "no-print"}>
+          <h2>Transcript</h2>
+          {m.transcript_state === "failed" && <p>We could not write the transcript this time. The summary is not affected.</p>}
+          {(m.transcript_state === "queued" || m.transcript_state === "working") && <div role="status"><p>Writing down the whole meeting. It will appear here in a few minutes.</p><div className="working" aria-hidden="true" /></div>}
+          {lines.length > 0 && <>
+            <p className="meta no-print">Who is speaking is a guess from the voices. Open the transcript before you save the PDF if you want it included.</p>
+            <CopyButton label="Copy transcript" text={transcriptAsText(lines)} />
+            <details ref={details} className="transcript">
+              <summary>Read the transcript</summary>
+              <ol>{lines.map((l, i) => (
+                <li key={i} id={`line-${i}`} className={i === found ? "found" : ""}>
+                  <small>{l.at}</small><p>{l.speaker && l.speaker !== lines[i - 1]?.speaker && <b>{l.speaker}</b>}{l.text}</p>
+                </li>
+              ))}</ol>
+            </details>
+          </>}
+        </section>
+      )}
       <p className="note">AI can mishear names and dates. Check important tasks against the recording.</p>
     </article>
   );
