@@ -1,5 +1,8 @@
 node_modules
 .next
+run
+run.new
+run.old
 .env
 data
 .git
