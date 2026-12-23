@@ -4,7 +4,43 @@ Meeting recording upload korle Gemini summary, decision ar ke kon kaj korbe tar 
 User account khule ghonta-r package kine. Recording kaj sesh holei delete hoy. Free user-er summary 24 ghonta por
 delete hoy, paid user-er ta thake.
 
-## VPS-e chalano
+## VPS-e chalano: PM2 (Docker chara)
+
+Lagbe: Node 22+, PM2, PostgreSQL 13+, ffmpeg, nginx. Onno project thakle somossa nai: ei app shudhu
+`meetassistant-web` ar `meetassistant-worker` naam-e chole.
+
+```
+sudo apt install -y ffmpeg postgresql
+sudo -u postgres createuser -P meetassistant          # ekta password dao, sudhu letter ar number
+sudo -u postgres createdb -O meetassistant meetassistant
+
+cd /var/www
+git clone https://github.com/nrshagor/meet-assistant.git meetassistant && cd meetassistant
+cp .env.example .env && nano .env
+bash deploy/pm2.sh
+pm2 save
+```
+
+`.env`-e: `DATABASE_URL` (samner # muche oi password bosao), `APP_SECRET` (`openssl rand -hex 24`), `PORT=3010`,
+`APP_URL=https://meetassistant.nrshagor.com`, `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAIL`.
+`POSTGRES_PASSWORD` PM2-te lage na.
+
+- **Update:** `git pull && bash deploy/pm2.sh`. Notun version na cholle purono-ta nije ferot ashe.
+- **`.env` bodlale:** abar `bash deploy/pm2.sh`.
+- **Log:** `pm2 logs meetassistant-worker`
+- **Server restart-er por nije chalu:** `pm2 startup` age kora thakle ar kichu lagbe na, na thakle oita chalao.
+- **Node purono (`node -v` 22-er kom), ar onno project-er oita-i lage:** Node 24 alada folder-e rakho, tarpor deploy-er shomoy shudhu oita dao:
+  ```
+  sudo mkdir -p /opt/node24 && curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep -o 'node-v24.*-linux-x64.tar.xz' \
+    | xargs -I{} curl -fsSL https://nodejs.org/dist/latest-v24.x/{} | sudo tar xJ -C /opt/node24 --strip-components=1
+  PATH=/opt/node24/bin:$PATH bash deploy/pm2.sh
+  ```
+- **Admin (Google login chara):** `node --env-file=.env run/make-admin.mjs tomar@email.com`
+- **Database backup:** `sudo -u postgres pg_dump meetassistant | gzip > meetassistant-$(date +%F).sql.gz`
+
+Domain ar HTTPS-er jonno niche **Reverse proxy > Nginx** dekho, Google login-er jonno **Google login**.
+
+## VPS-e chalano: Docker
 
 Docker ar Docker Compose lagbe. RAM 2 GB hole bhalo.
 
@@ -57,7 +93,7 @@ sudo certbot --nginx -d meetassistant.nrshagor.com
 Cloudflare proxy (orange cloud) use korle free plan-e 100 MB-er boro upload atke jay, ar shob user-er IP
 Cloudflare-er IP hishebe dekhay. Shei subdomain-e "DNS only" rakho.
 
-Update: `docker compose up -d --build`. Log: `docker compose logs -f worker`.
+Docker update: `docker compose up -d --build`. Log: `docker compose logs -f worker`.
 
 ## Taka ar ghonta
 
