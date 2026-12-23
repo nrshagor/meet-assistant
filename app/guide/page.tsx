@@ -25,7 +25,7 @@ export default async function Guide() {
       </ul>
 
       <h2>২. আপলোড করুন</h2>
-      <p>লগইন করে <b>Meetings</b> পাতায় যান। সেখানে এই অপশনগুলো দেখবেন:</p>
+      <p>{free === 0 && "আগে একটা প্যাকেজ কিনতে হবে (নিচে সময় ও পেমেন্ট দেখুন)। এরপর "}লগইন করে <b>Meetings</b> পাতায় যান। সেখানে এই অপশনগুলো দেখবেন:</p>
       <dl>
         <dt>Choose a recording</dt>
         <dd>রেকর্ডিং ফাইলটা বেছে নিন। অডিও বা ভিডিও, সর্বোচ্চ {bn(config.maxMinutes / 60)} ঘণ্টা এবং {bn(config.maxUploadMb)} MB।</dd>
@@ -69,7 +69,8 @@ export default async function Guide() {
         <li>রেকর্ডিং যত লম্বা, তত সময় কাটা হয়। সারাংশ বানানো না গেলে সময় ফেরত পাবেন।</li>
         <li>কত বাকি আছে আর কোন মিটিংয়ে কত গেছে, তা <b>Time and billing</b> পাতায় দেখুন।</li>
         <li>কিনতে প্যাকেজ বেছে নিন, কুপন থাকলে লিখে <b>Apply</b> চাপুন, bKash বা Nagad-এ টাকা পাঠিয়ে TrxID দিন। আমরা মিলিয়ে দেখার পর সময় যোগ হবে।</li>
-        <li>ফ্রি সময়ে বানানো সারাংশ {bn(config.keepHours)} ঘণ্টা পরে মুছে যায়। কেনা সময় থাকলে সারাংশ থেকে যায়।</li>
+        {free > 0 && <li>ফ্রি সময়ে বানানো সারাংশ {bn(config.keepHours)} ঘণ্টা পরে মুছে যায়।</li>}
+        <li>কেনা সময় থাকলে সারাংশ থেকে যায়।</li>
       </ul>
 
       <h2>সমস্যা হলে</h2>
@@ -78,7 +79,7 @@ export default async function Guide() {
         <dt>&quot;The AI service is busy&quot;</dt><dd>কিছুক্ষণ পরে আবার আপলোড করুন। এর জন্য সময় কাটা হয় না।</dd>
         <dt>পাসওয়ার্ড ভুলে গেছেন</dt><dd>{settings.support ? `${settings.support}-এ যোগাযোগ করুন` : "সাপোর্টে যোগাযোগ করুন"}, আমরা নতুন পাসওয়ার্ডের লিংক দেব।</dd>
       </dl>
-      <p><Link className="button" href={user ? "/app" : "/signup"}>{user ? "মিটিং আপলোড করুন" : "ফ্রি শুরু করুন"}</Link></p>
+      <p><Link className="button" href={user ? "/app" : "/signup"}>{user ? "মিটিং আপলোড করুন" : "অ্যাকাউন্ট খুলুন"}</Link></p>
     </article>
   );
 }

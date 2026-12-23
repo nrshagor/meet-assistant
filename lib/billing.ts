@@ -21,7 +21,7 @@ export const PAID = "source in ('order','admin')";
 
 /* ---- settings ---- */
 
-const DEFAULTS = { bkash_number: "", nagad_number: "", support: "", free_minutes: "30", monthly_costs: "0", usd_rate: "122" };
+const DEFAULTS = { bkash_number: "", nagad_number: "", support: "", free_minutes: "0", monthly_costs: "0", usd_rate: "122" };
 export type Settings = typeof DEFAULTS;
 
 export async function getSettings(): Promise<Settings> {

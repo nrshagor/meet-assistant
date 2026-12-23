@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   if (!req.body) return fail(400, "No file was received.");
   if (Number(req.headers.get("content-length")) > max) return fail(413, tooLarge);
   const language = header(req, "x-language", 20);
-  if ((await getBalance(user.id)).left <= 0) return fail(402, "You have used all your time. Buy more to upload another meeting.");
+  if ((await getBalance(user.id)).left <= 0) return fail(402, "You have no recording time left. Buy a package to upload a meeting.");
   let id: string;
   try {
     id = await reserve(user.id, header(req, "x-file-name", 200) || "recording",

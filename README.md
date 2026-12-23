@@ -66,6 +66,7 @@ Update: `docker compose up -d --build`. Log: `docker compose logs -f worker`.
 - Meeting-er asol length onujayi shomoy kata jay. Summary na hole shomoy ferot jay.
 - Package, dam, coupon, free minute shob admin panel-e bodlano jay. Purono order-e er probhab pore na.
 - Paid shomoy sesh howar 30 din por summary-te 7 din-er delete timer shuru hoy.
+- Free shomoy bondho (0 minute). Dite chaile **Admin > Settings > Free minutes**.
 - Password bhule gele: **Admin > Users > user > Make password reset link**, link-ta user-ke pathao.
 
 ## Free theke paid

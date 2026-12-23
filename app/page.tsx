@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPlans, getSettings } from "../lib/billing.ts";
 import { config } from "../lib/config.ts";
-import { hours } from "../lib/format.ts";
+import { hours, taka } from "../lib/format.ts";
 import { getUser } from "../lib/session.ts";
 import { PlanCard } from "./ui.tsx";
 
@@ -67,7 +67,7 @@ export default async function Home() {
         <h2>Pay for the hours you need</h2>
         <p className="meta">Nothing renews by itself. If you buy again before your time runs out, the hours add up.{free > 0 && ` Every account also gets ${hours(free)} free every 30 days.`}</p>
         <div className="plans">{plans.map((p) => <PlanCard key={p.id} plan={p}><Link className="button" href="/signup">Choose {p.name}</Link></PlanCard>)}</div>
-        <p className="meta">With paid time your summaries stay saved. On free time they are deleted after {config.keepHours} hours.</p>
+        <p className="meta">With paid time your summaries stay saved.{free > 0 && ` On free time they are deleted after ${config.keepHours} hours.`}</p>
       </section>
       <section>
         <h2>Common questions</h2>
@@ -75,6 +75,7 @@ export default async function Home() {
           <details><summary>How is my time counted?</summary><p>By the length of the recording. A 40-minute meeting uses 40 minutes. If we cannot make a summary, you get the time back.</p></details>
           <details><summary>Is my recording kept?</summary><p>No. We delete it as soon as the summary and transcript are ready. Only you can open your summary.{!config.paidTier && " During this test period, Google may use the audio to improve its products and people may review it, so do not upload confidential meetings."}</p></details>
           <details><summary>Does it join my Zoom or Google Meet call?</summary><p>No. Nothing joins your call. You record the meeting yourself and upload the file afterwards.</p></details>
+          {free === 0 && plans.length > 0 && <details><summary>Is there a free trial?</summary><p>No. The smallest package is {taka(Math.min(...plans.map((p) => p.price)))}, and you pay only when you want more time.</p></details>}
           <details><summary>How do I pay?</summary><p>Send the money with bKash or Nagad and enter the transaction ID. Your hours are added when we have checked the payment. No card is needed and nothing renews by itself.</p></details>
           <details><summary>Can it make mistakes?</summary><p>Yes. It can mishear a name or miss a task, mostly when the sound is poor or people talk over each other. Check important tasks before you share them.</p></details>
         </div>

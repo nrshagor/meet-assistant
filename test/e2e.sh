@@ -31,6 +31,9 @@ head -c 6000000 /dev/zero > "$T/big.mp3"
 
 mkuser ann 3600 0; mkuser bob 3600 0; mkuser cat 3600 3600; mkuser dan 30 0; mkuser eve 3600 0
 ok "upload needs a login" "$(code -X POST $U/api/meetings --data-binary x)" 401
+sql "with u as (insert into users (name,email,password_hash) values ('new','new@example.com','x') returning id) insert into sessions select encode(sha256('new'),'hex'), id, now() + interval '1 day' from u" >/dev/null
+has "new account has no free time" "$(up new "" "$T/short.mp3")" "no recording time left"
+has "new account sees the packages" "$(curl -s -b session=new $U/app)" "Choose a package to start"
 a=$(up ann LIMIT "$T/short.mp3" | id); b=$(up ann "" "$T/long.mp3" | id); c=$(up ann SILENT "$T/short.mp3" | id)
 has "4th meeting at once is refused" "$(up ann "" "$T/short.mp3")" "already have 3 meetings"
 d=$(up bob "" "$T/evil.mp3" | id)

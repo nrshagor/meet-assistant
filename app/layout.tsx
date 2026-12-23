@@ -32,7 +32,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
               <Link href="/#how">How it works</Link>
               <Link href="/#pricing">Pricing</Link>
               <Link href="/login">Log in</Link>
-              <Link href="/signup" className="button small">Try free</Link>
+              <Link href="/signup" className="button small">Sign up</Link>
             </>}
           </nav>
         </header>
